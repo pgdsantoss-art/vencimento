@@ -777,19 +777,21 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     c.outSum = r2(sumArr(outros));
     c.gross = r2(c.base + c.falta + c.subV + c.sigicSum + c.outSum + c.tn + c.ot + c.alim);
 
-    c.R = r2(c.base + c.falta + c.tn);
+    c.prevYear = tnM.slice(0, 4) !== P.slice(0, 4);
+    c.R = r2(c.base + c.falta + (c.prevYear ? 0 : c.tn));
     c.red = P === "2026-11";
     function adj(x) { return c.red ? Math.floor(x / 2 + 1e-9) : x; }
     c.irsMain = adj(irs(c.R, dep));
     c.taxa = c.R > 0 ? c.irsMain / c.R : 0;
     c.irsSub = sub ? adj(irs(base, dep)) : 0;
+    c.irsTN = c.prevYear ? irs(c.tn, dep) : 0;
     c.irsSup = 0;
     sigic.forEach(function (v) { var x = Math.floor(c.taxa / 2 * v + 1e-9); if (x >= 5) c.irsSup += x; });
     if (c.ot > 0) { var xo = Math.floor(c.taxa / 2 * c.ot + 1e-9); if (xo >= 5) c.irsSup += xo; }
     c.cga = r2(r2(0.11 * (c.base + c.falta)) + sumArr(sigic.map(function (v) { return r2(0.11 * v); })) + sumArr(outros.map(function (v) { return r2(0.11 * v); })) + r2(0.11 * c.tn) + r2(0.11 * c.ot) + (sub ? r2(0.11 * c.base) : 0));
     c.adse = r2(0.035 * (c.base + c.falta + c.subV));
     c.casa = 1;
-    c.desc = r2(c.irsMain + c.irsSub + c.irsSup + c.cga + c.adse + c.casa);
+    c.desc = r2(c.irsMain + c.irsSub + c.irsTN + c.irsSup + c.cga + c.adse + c.casa);
     c.net = r2(c.gross - c.desc);
     return c;
   }
@@ -818,6 +820,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     h += "<tr class=\"tot\"><td colspan=\"2\">Total bruto</td><td class=\"val\">" + money(c.gross) + "</td></tr>";
     h += sec("Descontos");
     h += row("IRS", "taxa " + pct(c.taxa) + " sobre " + money(c.R) + (c.red ? ", já com a redução de 50% de novembro" : ""), c.irsMain);
+    if (c.prevYear) h += row("IRS das noites do ano anterior", "tratadas à parte, pela tabela, só com esse valor", c.irsTN);
     if (c.irsSub) h += row("IRS do subsídio", "tabela sobre o subsídio", c.irsSub);
     if (c.irsSup) h += row("IRS das cirurgias e horas extra", "metade da taxa", c.irsSup);
     h += row("CGA", "11% de quase tudo, menos a alimentação", c.cga);
