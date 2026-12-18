@@ -321,7 +321,7 @@ tfoot td { font-weight: 700; }
           <input type="number" id="sSat" min="0" max="24" step="1">
         </label>
       </div>
-      <p class="foot" style="margin:12px 0 0">O IRS usa a tabela oficial de 2026 para casado, único titular. Em janeiro saem tabelas novas. O resultado é uma estimativa. A noite está de 22h às 7h e o sábado a partir das 13h; ainda estou a confirmar estes valores.</p>
+      <p class="foot" style="margin:12px 0 0">O IRS usa a tabela oficial de 2026 para casado, único titular. Em janeiro saem tabelas novas. O resultado é uma estimativa. A noite vai das 20h às 7h e o sábado conta como fim de semana a partir das 13h. Estes valores foram confirmados com o detalhe do recibo de setembro.</p>
     </section>
   </div>
 
@@ -637,7 +637,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   /* Estado */
   function fresh() {
     return {
-      settings: { base: 2299.69, alim: 6.15, dep: 1, ns: 22, ne: 7, sat: 13 }, shifts: [], extras: [],
+      settings: { base: 2299.69, alim: 6.15, dep: 1, ns: 20, ne: 7, sat: 13, v3: 1 }, shifts: [], extras: [],
       months: { "2026-09": { du: "63,28", wd: "4,5", wn: "3,25", alim: "20", sigic: "277,00 + 1450,81" } },
       recibo: "2026-09", turnos: "2026-07", example: true, next: 1
     };
@@ -646,6 +646,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   function merge(s) {
     var f = fresh();
     s.settings = Object.assign({}, f.settings, s.settings);
+    if (!s.settings.v3) { s.settings.ns = 20; s.settings.ne = 7; s.settings.sat = 13; s.settings.v3 = 1; }
     s.shifts = Array.isArray(s.shifts) ? s.shifts : [];
     s.extras = Array.isArray(s.extras) ? s.extras : [];
     s.months = s.months && typeof s.months === "object" ? s.months : {};
@@ -663,7 +664,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
 
   /* Horas de suplemento de um turno: minuto a minuto, por dia do calendário */
   function hoursOf(e) {
-    var S0 = state.settings, NS = (+S0.ns || 22) * 60, NE = (+S0.ne || 7) * 60, SAT = (isFinite(S0.sat) ? +S0.sat : 13) * 60;
+    var S0 = state.settings, NS = (+S0.ns || 20) * 60, NE = (+S0.ne || 7) * 60, SAT = (isFinite(S0.sat) ? +S0.sat : 13) * 60;
     var s = e.s, en = e.e <= e.s ? e.e + 1440 : e.e;
     var base = pd(e.date), du = 0, wd = 0, wn = 0, curOff = -1, d = base, hol = false, dow = 0;
     for (var t = s; t < en; t++) {
@@ -687,7 +688,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   var OTF = { "0": [1.25, 1.5], "1": [1.75, 2], "2": [1.75, 2], "3": [2.25, 2.5] };
   var OTN = ["dia útil, de dia", "dia útil, de noite", "feriado, de dia", "feriado, de noite"];
   function otSplit(e) {
-    var S0 = state.settings, NS = (+S0.ns || 22) * 60, NE = (+S0.ne || 7) * 60;
+    var S0 = state.settings, NS = (+S0.ns || 20) * 60, NE = (+S0.ne || 7) * 60;
     var en = e.e <= e.s ? e.e + 1440 : e.e, base = pd(e.date), g = {}, curOff = -1, hol = false, d;
     for (var t = e.s; t < en; t++) {
       var off = Math.floor(t / 1440), tod = t % 1440;
