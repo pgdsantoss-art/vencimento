@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vencimento Leirivida</title>
+<title>Vencimento</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -95,13 +95,27 @@ thead th { border-top: 0; color: var(--muted); font-weight: 500; font-size: .85r
 tfoot td { font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .foot { color: var(--muted); font-size: .85rem; }
+.tabs { display: flex; gap: 8px; }
+.tabs button { flex: 1; border-radius: 10px; font-size: 1rem; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pane { display: flex; flex-direction: column; gap: 16px; }
+.lines td:first-child { white-space: normal; font-weight: 500; }
+.lines td:nth-child(2) { text-align: left; white-space: normal; color: var(--muted); font-size: .85rem; }
+.lines td.val { font-weight: 600; }
+.lines tr.sec th { text-align: left; color: var(--accent); font-family: var(--display); font-size: .95rem; padding-top: 14px; border-top: 0; }
+.lines tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <h1>Vencimento</h1>
+  <nav class="tabs" aria-label="Local de trabalho">
+    <button type="button" id="tabBtnL" aria-selected="true">Leirivida</button>
+    <button type="button" id="tabBtnH" aria-selected="false">Hospital</button>
+  </nav>
+  <div id="tabLeirivida" class="pane">
   <header class="head">
     <div>
-      <h1>Vencimento Leirivida</h1>
       <p class="sub">Escolhe os turnos do mês e vê quanto vais receber.</p>
     </div>
     <label style="min-width:170px">Mês
@@ -172,9 +186,147 @@ tfoot td { font-weight: 700; }
     </div>
     <p class="foot" style="margin:12px 0 0">Valores tirados do recibo de outubro de 2026. Se a tabela mudar, altera aqui. O resultado é uma estimativa.</p>
   </section>
+  </div>
+
+  <div id="tabHospital" class="pane" hidden>
+    <header class="head">
+      <div>
+        <p class="sub">Escolhe o recibo e vê o que entra nele. As noites e os fins de semana pagam 2 meses depois, a alimentação 1 mês depois.</p>
+      </div>
+      <label style="min-width:170px">Recibo de
+        <input type="month" id="hRecibo">
+      </label>
+    </header>
+
+    <div class="notice" id="hExample" hidden>
+      Estás a ver o exemplo do recibo de setembro de 2026, com as horas escritas à mão. Dá o total do recibo.
+      <div class="actions"><button type="button" class="small" id="hClearExample">Começar do zero</button></div>
+    </div>
+
+    <section class="summary" aria-label="Resumo do recibo">
+      <div class="tile"><small>Total bruto</small><strong id="hGross">0,00 €</strong></div>
+      <div class="tile"><small>Descontos</small><strong id="hDesc">0,00 €</strong></div>
+      <div class="tile main"><small>A receber (líquido)</small><strong id="hNet">0,00 €</strong></div>
+    </section>
+
+    <div class="notice" id="hWarn" hidden></div>
+
+    <section class="card">
+      <h2>O que entra neste recibo</h2>
+      <div class="tablewrap">
+        <table class="lines">
+          <tbody id="hLines"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Acertar este recibo</h2>
+      <p class="foot" style="margin:0 0 12px">Deixa em branco para a app calcular pelos turnos. Escreve um valor só quando já sabes o número certo.</p>
+      <div class="rates">
+        <label>Noite em dia útil (horas)
+          <input type="text" inputmode="decimal" id="mDu">
+        </label>
+        <label>Fim de semana, de dia (horas)
+          <input type="text" inputmode="decimal" id="mWd">
+        </label>
+        <label>Fim de semana, de noite (horas)
+          <input type="text" inputmode="decimal" id="mWn">
+        </label>
+        <label>Dias de alimentação
+          <input type="text" inputmode="decimal" id="mAlim">
+        </label>
+        <label>Cirurgias extra (SIGIC, €)
+          <input type="text" inputmode="decimal" id="mSigic" placeholder="ex.: 277,00 + 1450,81">
+        </label>
+        <label>Dias de falta ou greve
+          <input type="text" inputmode="decimal" id="mFalta" placeholder="0">
+        </label>
+        <label class="check"><input type="checkbox" id="mSub"> Subsídio de férias ou de Natal</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Turnos trabalhados</h2>
+      <div class="form" style="margin-bottom:12px">
+        <label>Mês dos turnos
+          <input type="month" id="hMesTurnos">
+        </label>
+      </div>
+      <p class="foot" id="hTurnosInfo" style="margin:0 0 12px"></p>
+      <form class="form" id="hShiftForm">
+        <label>Dia
+          <input type="date" id="hDate" required>
+        </label>
+        <label>Turno
+          <select id="hCode"></select>
+        </label>
+        <label class="hCustom" hidden>Entrada
+          <input type="time" id="hStart" value="08:00">
+        </label>
+        <label class="hCustom" hidden>Saída
+          <input type="time" id="hEnd" value="16:00">
+        </label>
+        <label class="check"><input type="checkbox" id="hHoliday"> Feriado</label>
+        <button class="primary" type="submit">Adicionar</button>
+      </form>
+      <p class="foot" id="hPreview" style="margin:10px 0 0"></p>
+      <ul class="list" id="hList" style="margin-top:8px"></ul>
+      <div class="actions">
+        <button type="button" class="small" id="hClearShifts">Limpar este mês</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Horas extra</h2>
+      <p class="foot" style="margin:0 0 12px">Escreve as horas extra do mês dos turnos. Entram no recibo 2 meses depois, como as noites.</p>
+      <form class="form" id="hExtraForm">
+        <label>Dia
+          <input type="date" id="xDate" required>
+        </label>
+        <label>Tipo
+          <select id="xCat"></select>
+        </label>
+        <label>Horas
+          <input type="number" id="xHours" min="0.25" step="0.25" value="1">
+        </label>
+        <label id="xPctBox" hidden>Percentagem
+          <input type="number" id="xPct" min="100" step="5" value="150">
+        </label>
+        <button class="primary" type="submit">Adicionar</button>
+      </form>
+      <ul class="list" id="xList" style="margin-top:8px"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Valores usados</h2>
+      <div class="rates">
+        <label>Ordenado base (€)
+          <input type="number" id="sBase" min="0" step="0.01">
+        </label>
+        <label>Alimentação por dia (€)
+          <input type="number" id="sAlim" min="0" step="0.05">
+        </label>
+        <label>Dependentes (IRS)
+          <input type="number" id="sDep" min="0" max="6" step="1">
+        </label>
+        <label>A noite começa às (hora)
+          <input type="number" id="sNs" min="18" max="23" step="1">
+        </label>
+        <label>A noite acaba às (hora)
+          <input type="number" id="sNe" min="5" max="9" step="1">
+        </label>
+        <label>Sábado conta como fim de semana a partir das (hora)
+          <input type="number" id="sSat" min="0" max="24" step="1">
+        </label>
+      </div>
+      <p class="foot" style="margin:12px 0 0">O IRS usa a tabela oficial de 2026 para casado, único titular. Em janeiro saem tabelas novas. O resultado é uma estimativa. A noite está de 22h às 7h e o sábado a partir das 13h; ainda estou a confirmar estes valores.</p>
+    </section>
+  </div>
+
   <section class="card">
     <h2>Passar dados para outro aparelho</h2>
-    <p class="foot" style="margin:0 0 12px">1. No aparelho com os turnos, carrega em «Copiar dados». 2. No outro aparelho, cola o texto na caixa e carrega em «Importar dados». A importação substitui os turnos deste aparelho.</p>
+    <p class="foot" style="margin:0 0 12px">1. No aparelho com os turnos, carrega em «Copiar dados». 2. No outro aparelho, cola o texto na caixa e carrega em «Importar dados». A importação substitui os turnos deste aparelho, da Leirivida e do hospital.</p>
     <label>Dados
       <textarea id="xfer" rows="4" placeholder="Os dados copiados aparecem aqui. Para importar, cola aqui."></textarea>
     </label>
@@ -354,7 +506,7 @@ function init() {
   ["rWd", "rWe", "rRet"].forEach(function (id) { $(id).addEventListener("input", readRates); });
 
   $("btnCopy").addEventListener("click", function () {
-    var data = JSON.stringify({ v: 1, rates: state.rates, entries: state.entries.map(function (e) { return { date: e.date, shift: e.shift, hours: e.hours, holiday: e.holiday }; }) });
+    var data = JSON.stringify({ v: 2, rates: state.rates, entries: state.entries.map(function (e) { return { date: e.date, shift: e.shift, hours: e.hours, holiday: e.holiday }; }), hosp: window.HOSP ? window.HOSP.getData() : undefined });
     $("xfer").value = data;
     function done(ok) {
       $("xferMsg").textContent = ok ? "Dados copiados. Cola no outro aparelho." : "Não consegui copiar sozinho. Seleciona o texto da caixa e copia.";
@@ -366,20 +518,25 @@ function init() {
     var msg = $("xferMsg");
     try {
       var o = JSON.parse($("xfer").value.trim());
-      if (!o || !Array.isArray(o.entries)) throw new Error("formato");
-      var ids = SHIFTS.map(function (s) { return s.id; }).concat([EXTRA]);
-      var ok = o.entries.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && ids.indexOf(e.shift) >= 0; });
-      state.entries = withIds(ok);
-      if (o.rates && isFinite(o.rates.wd) && isFinite(o.rates.we) && isFinite(o.rates.ret)) {
-        state.rates = { wd: Number(o.rates.wd), we: Number(o.rates.we), ret: Number(o.rates.ret) };
-        $("rWd").value = state.rates.wd; $("rWe").value = state.rates.we; $("rRet").value = state.rates.ret;
+      if (!o || (!Array.isArray(o.entries) && !o.hosp)) throw new Error("formato");
+      var text = [];
+      if (Array.isArray(o.entries)) {
+        var ids = SHIFTS.map(function (s) { return s.id; }).concat([EXTRA]);
+        var ok = o.entries.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && ids.indexOf(e.shift) >= 0; });
+        state.entries = withIds(ok);
+        if (o.rates && isFinite(o.rates.wd) && isFinite(o.rates.we) && isFinite(o.rates.ret)) {
+          state.rates = { wd: Number(o.rates.wd), we: Number(o.rates.we), ret: Number(o.rates.ret) };
+          $("rWd").value = state.rates.wd; $("rWe").value = state.rates.we; $("rRet").value = state.rates.ret;
+        }
+        if (ok.length && !monthEntries().length) {
+          var last = ok.map(function (e) { return e.date; }).sort().pop().slice(0, 7);
+          state.month = last; $("month").value = last; $("fDate").value = last + "-01";
+        }
+        state.example = false; save(); render();
+        text.push(ok.length + " turnos da Leirivida");
       }
-      if (ok.length && !monthEntries().length) {
-        var last = ok.map(function (e) { return e.date; }).sort().pop().slice(0, 7);
-        state.month = last; $("month").value = last; $("fDate").value = last + "-01";
-      }
-      state.example = false; save(); render();
-      msg.textContent = "Importados " + ok.length + " turnos.";
+      if (o.hosp && window.HOSP) { var n = window.HOSP.setData(o.hosp); text.push(n + " turnos do hospital"); }
+      msg.textContent = "Importados: " + text.join(" e ") + ".";
     } catch (err) {
       msg.textContent = "Não consegui ler os dados. Copia outra vez no outro aparelho e cola aqui.";
     }
@@ -389,6 +546,435 @@ function init() {
 }
 init();
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+</script>
+<script>
+(function () {
+  var HK = "vencimento-hospital-v1";
+  function $(id) { return document.getElementById(id); }
+
+  /* Turnos do hospital: [código, entrada, saída] (legenda do horário SISQUAL) */
+  var CODES = [
+    ["M35", "08:00", "15:30"], ["M38", "08:00", "15:45"], ["M59", "08:00", "16:30"], ["M6", "08:00", "14:00"],
+    ["M15", "08:30", "15:30"], ["M28", "08:00", "16:15"], ["M9", "08:00", "16:00"],
+    ["MT6", "08:00", "18:00"], ["MT8", "08:00", "20:00"], ["MT94", "08:30", "18:30"], ["MT95", "08:30", "17:00"],
+    ["T4", "13:30", "21:00"], ["T7", "14:00", "20:00"], ["T21", "16:00", "24:00"], ["T41", "15:30", "23:00"], ["T49", "15:30", "23:15"],
+    ["N1", "23:00", "08:00"], ["N2", "23:00", "08:15"]
+  ];
+  var OTCATS = [
+    { id: "du-dia-1", txt: "Dia útil, de dia, 1.ª hora", f: 1.25 },
+    { id: "du-dia-s", txt: "Dia útil, de dia, horas seguintes", f: 1.5 },
+    { id: "du-noi-1", txt: "Dia útil, de noite, 1.ª hora", f: 1.75 },
+    { id: "du-noi-s", txt: "Dia útil, de noite, horas seguintes", f: 2 },
+    { id: "fer-dia-s", txt: "Feriado, de dia, horas seguintes (a confirmar)", f: 2 },
+    { id: "fer-noi-1", txt: "Feriado, de noite, 1.ª hora", f: 2.25 },
+    { id: "fer-noi-s", txt: "Feriado, de noite, horas seguintes", f: 2.5 },
+    { id: "outro", txt: "Outro (escrevo a percentagem)", f: null }
+  ];
+
+  /* Tabela de retenção III de 2026 (casado, único titular): [limite, taxa, parcela a abater] */
+  var TAB = [
+    [1042, 0.125, "a"], [1108, 0.125, "b"], [1119, 0.125, 96.17], [1432, 0.1272, 98.64], [1962, 0.157, 141.32],
+    [2240, 0.1938, 213.53], [2773, 0.2277, 289.47], [3389, 0.257, 370.72], [5965, 0.2881, 476.12],
+    [20265, 0.3843, 1049.96], [Infinity, 0.4717, 2821.13]
+  ];
+  function irs(R, dep) {
+    if (R <= 991) return 0;
+    for (var i = 0; i < TAB.length; i++) {
+      var row = TAB[i];
+      if (R <= row[0]) {
+        var p = row[2];
+        if (p === "a") p = 0.125 * 2.6 * (1372.15 - R);
+        else if (p === "b") p = 0.125 * 1.35 * (1677.85 - R);
+        return Math.max(0, Math.floor(R * row[1] - p - 42.86 * dep + 1e-9));
+      }
+    }
+    return 0;
+  }
+
+  /* Datas */
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function pd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function addMonths(m, n) { var p = m.split("-"); var d = new Date(+p[0], +p[1] - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+  function mName(m) { var p = m.split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("pt-PT", { month: "long", year: "numeric" }); }
+  function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function easter(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+      g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+      l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, mo - 1, da);
+  }
+  var holCache = {};
+  function isHol(d) {
+    var y = d.getFullYear();
+    if (!holCache[y]) {
+      var s = {}, E = easter(y);
+      [[1, 1], [25, 4], [1, 5], [10, 6], [15, 8], [5, 10], [1, 11], [1, 12], [8, 12], [25, 12]].forEach(function (x) { s[key(new Date(y, x[1] - 1, x[0]))] = 1; });
+      [-2, 0, 60].forEach(function (n) { s[key(addDays(E, n))] = 1; });
+      holCache[y] = s;
+    }
+    return !!holCache[y][key(d)];
+  }
+
+  /* Números */
+  function num(s) {
+    s = String(s === undefined || s === null ? "" : s).replace(/\s/g, "");
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    var v = parseFloat(s);
+    return isFinite(v) ? v : 0;
+  }
+  function has(v) { return v !== undefined && v !== null && String(v).trim() !== ""; }
+  function r2(x) { return Math.round((x + (x >= 0 ? 1e-9 : -1e-9)) * 100) / 100; }
+  function parseList(s) { return String(s || "").split(/[+;]/).map(num).filter(function (v) { return v > 0; }); }
+  function mins(t) { var p = t.split(":"); return (+p[0]) * 60 + (+p[1]); }
+  function hhmm(m) { m = m % 1440; if (m === 0 && arguments[1]) return "24:00"; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+  var eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+  function money(x) { return eur.format(x); }
+  function fmtH(x) { return (Math.round(x * 100) / 100).toLocaleString("pt-PT") + " h"; }
+
+  /* Estado */
+  function fresh() {
+    return {
+      settings: { base: 2299.69, alim: 6.15, dep: 1, ns: 22, ne: 7, sat: 13 }, shifts: [], extras: [],
+      months: { "2026-09": { du: "63,28", wd: "4,5", wn: "3,25", alim: "20", sigic: "277,00 + 1450,81" } },
+      recibo: "2026-09", turnos: "2026-07", example: true, next: 1
+    };
+  }
+  var state = fresh();
+  function merge(s) {
+    var f = fresh();
+    s.settings = Object.assign({}, f.settings, s.settings);
+    s.shifts = Array.isArray(s.shifts) ? s.shifts : [];
+    s.extras = Array.isArray(s.extras) ? s.extras : [];
+    s.months = s.months && typeof s.months === "object" ? s.months : {};
+    s.recibo = s.recibo || f.recibo; s.turnos = s.turnos || f.turnos;
+    s.next = s.next || 1;
+    return s;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(HK);
+      if (raw) { var s = JSON.parse(raw); if (s && s.settings) { state = merge(s); } }
+    } catch (err) {}
+  }
+  function save() { try { localStorage.setItem(HK, JSON.stringify(state)); } catch (err) {} }
+
+  /* Horas de suplemento de um turno: minuto a minuto, por dia do calendário */
+  function hoursOf(e) {
+    var S0 = state.settings, NS = (+S0.ns || 22) * 60, NE = (+S0.ne || 7) * 60, SAT = (isFinite(S0.sat) ? +S0.sat : 13) * 60;
+    var s = e.s, en = e.e <= e.s ? e.e + 1440 : e.e;
+    var base = pd(e.date), du = 0, wd = 0, wn = 0, curOff = -1, d = base, hol = false, dow = 0;
+    for (var t = s; t < en; t++) {
+      var off = Math.floor(t / 1440), tod = t % 1440;
+      if (off !== curOff) { curOff = off; d = addDays(base, off); dow = d.getDay(); hol = (off === 0 && !!e.holiday) || isHol(d); }
+      var we = hol || dow === 0 || (dow === 6 && tod >= SAT);
+      var night = tod < NE || tod >= NS;
+      if (night) { if (we) wn++; else du++; } else if (we) { wd++; }
+    }
+    return { du: du / 60, wd: wd / 60, wn: wn / 60 };
+  }
+  function isN(code) { return /^N\d$/.test(code); }
+  function disp(e) { return isN(e.code) ? key(addDays(pd(e.date), 1)) : e.date; }
+  function endKey(e) {
+    var en = e.e <= e.s ? e.e + 1440 : e.e;
+    var d = addDays(pd(e.date), Math.floor((en - 1) / 1440));
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+  }
+  function otFactor(x) { var c = OTCATS.filter(function (k) { return k.id === x.cat; })[0]; if (!c) return 1; return c.f === null ? num(x.pct) / 100 : c.f; }
+  function sumArr(a) { return a.reduce(function (s, v) { return s + v; }, 0); }
+
+  /* Cálculo de um recibo */
+  function calc(P) {
+    var S = state.settings, base = num(S.base), alimDay = num(S.alim), dep = Math.max(0, Math.round(num(S.dep)));
+    var vh = base * 12 / 1820, u = vh / 2;
+    var tnM = addMonths(P, -2), alM = addMonths(P, -1);
+    var m = state.months[P] || {};
+    var auto = { du: 0, wd: 0, wn: 0 }, dayset = {}, nTn = 0, nAl = 0;
+    state.shifts.forEach(function (e) {
+      var k = endKey(e);
+      if (k === tnM) { var h = hoursOf(e); auto.du += h.du; auto.wd += h.wd; auto.wn += h.wn; nTn++; }
+      if (k === alM) { dayset[e.date] = 1; nAl++; }
+    });
+    var autoDays = Object.keys(dayset).length;
+    var hrs = { du: has(m.du) ? num(m.du) : auto.du, wd: has(m.wd) ? num(m.wd) : auto.wd, wn: has(m.wn) ? num(m.wn) : auto.wn };
+    var alimDays = has(m.alim) ? num(m.alim) : autoDays;
+    var faltaDays = has(m.falta) ? num(m.falta) : 0;
+    var sigic = parseList(m.sigic), sub = !!m.sub;
+
+    var groups = {}, nOt = 0;
+    state.extras.forEach(function (x) {
+      if (x.date.slice(0, 7) !== tnM) return;
+      nOt++;
+      var f = otFactor(x), k = x.cat + "|" + f;
+      (groups[k] = groups[k] || { cat: x.cat, f: f, h: 0 }).h += num(x.hours);
+    });
+    var otLines = Object.keys(groups).map(function (k) { var g = groups[k]; g.v = r2(g.h * vh * g.f); return g; });
+
+    var c = {
+      P: P, tnM: tnM, alM: alM, vh: vh, u: u, hrs: hrs, auto: auto, alimDays: alimDays, autoDays: autoDays, faltaDays: faltaDays,
+      sigic: sigic, sub: sub, otLines: otLines, nTn: nTn, nAl: nAl, nOt: nOt, manual: { tn: has(m.du) || has(m.wd) || has(m.wn), al: has(m.alim) },
+      alimDay: alimDay, dep: dep
+    };
+    c.base = r2(base);
+    c.falta = -r2(base / 30 * faltaDays);
+    c.subV = sub ? r2(base) : 0;
+    c.du = r2(hrs.du * u); c.wd = r2(hrs.wd * u); c.wn = r2(hrs.wn * 2 * u);
+    c.tn = r2(c.du + c.wd + c.wn);
+    c.ot = r2(sumArr(otLines.map(function (g) { return g.v; })));
+    c.alim = r2(alimDays * alimDay);
+    c.sigicSum = r2(sumArr(sigic));
+    c.gross = r2(c.base + c.falta + c.subV + c.sigicSum + c.tn + c.ot + c.alim);
+
+    c.R = r2(c.base + c.falta + c.tn);
+    c.irsMain = irs(c.R, dep);
+    c.taxa = c.R > 0 ? c.irsMain / c.R : 0;
+    c.irsSub = sub ? irs(base, dep) : 0;
+    c.irsSup = 0;
+    sigic.forEach(function (v) { var x = Math.floor(c.taxa / 2 * v + 1e-9); if (x >= 5) c.irsSup += x; });
+    if (c.ot > 0) { var xo = Math.floor(c.taxa / 2 * c.ot + 1e-9); if (xo >= 5) c.irsSup += xo; }
+    c.cga = r2(r2(0.11 * (c.base + c.falta)) + sumArr(sigic.map(function (v) { return r2(0.11 * v); })) + r2(0.11 * c.tn) + r2(0.11 * c.ot) + (sub ? r2(0.11 * c.base) : 0));
+    c.adse = r2(0.035 * (c.base + c.falta + c.subV));
+    c.casa = 1;
+    c.desc = r2(c.irsMain + c.irsSub + c.irsSup + c.cga + c.adse + c.casa);
+    c.net = r2(c.gross - c.desc);
+    return c;
+  }
+
+  /* Ecrã */
+  function row(a, b, v) { return "<tr><td>" + a + "</td><td>" + b + "</td><td class=\"val\">" + money(v) + "</td></tr>"; }
+  function sec(t) { return "<tr class=\"sec\"><th colspan=\"3\">" + t + "</th></tr>"; }
+  function pct(x) { return (Math.round(x * 10000) / 100).toLocaleString("pt-PT") + "%"; }
+
+  function renderLines(c) {
+    var h = sec("Abonos");
+    h += row("Ordenado base", "do mês", c.base);
+    if (c.faltaDays) h += row("Falta ou greve", c.faltaDays.toLocaleString("pt-PT") + " dia(s), um trinta avos do ordenado por dia", c.falta);
+    if (c.sub) h += row("Subsídio", "um ordenado (férias ou Natal)", c.subV);
+    c.sigic.forEach(function (v, i) { h += row("Cirurgias extra (SIGIC)", "valor " + (i + 1), v); });
+    var from = " (turnos de " + mName(c.tnM) + ")";
+    if (c.hrs.du > 0) h += row("Noite em dia útil", fmtH(c.hrs.du) + " × " + money(c.u) + (c.manual.tn ? "" : from), c.du);
+    if (c.hrs.wd > 0) h += row("Fim de semana, de dia", fmtH(c.hrs.wd) + " × " + money(c.u) + (c.manual.tn ? "" : from), c.wd);
+    if (c.hrs.wn > 0) h += row("Fim de semana, de noite", fmtH(c.hrs.wn) + " × " + money(2 * c.u) + (c.manual.tn ? "" : from), c.wn);
+    c.otLines.forEach(function (g) {
+      var cat = OTCATS.filter(function (k) { return k.id === g.cat; })[0];
+      h += row("Horas extra", fmtH(g.h) + ", " + (cat ? cat.txt.toLowerCase() : "") + " (" + pct(g.f) + ")", g.v);
+    });
+    if (c.alimDays > 0) h += row("Subsídio de alimentação", c.alimDays.toLocaleString("pt-PT") + " dias × " + money(c.alimDay) + (c.manual.al ? "" : " (turnos de " + mName(c.alM) + ")"), c.alim);
+    h += "<tr class=\"tot\"><td colspan=\"2\">Total bruto</td><td class=\"val\">" + money(c.gross) + "</td></tr>";
+    h += sec("Descontos");
+    h += row("IRS", "taxa " + pct(c.taxa) + " sobre " + money(c.R), c.irsMain);
+    if (c.irsSub) h += row("IRS do subsídio", "tabela sobre o subsídio", c.irsSub);
+    if (c.irsSup) h += row("IRS das cirurgias e horas extra", "metade da taxa", c.irsSup);
+    h += row("CGA", "11% de quase tudo, menos a alimentação", c.cga);
+    h += row("ADSE", "3,5% do ordenado e subsídios", c.adse);
+    h += row("Casa do pessoal", "valor fixo", c.casa);
+    h += "<tr class=\"tot\"><td colspan=\"2\">Total descontos</td><td class=\"val\">" + money(c.desc) + "</td></tr>";
+    $("hLines").innerHTML = h;
+  }
+
+  function shiftRow(e) {
+    var h = hoursOf(e), u = calc(state.recibo).u;
+    var v = r2((h.du + h.wd) * u + h.wn * 2 * u);
+    var parts = [];
+    if (h.du) parts.push("noite " + fmtH(h.du));
+    if (h.wd) parts.push("fim de semana de dia " + fmtH(h.wd));
+    if (h.wn) parts.push("fim de semana de noite " + fmtH(h.wn));
+    var d = pd(disp(e)), dow = d.getDay();
+    var type = isHol(d) || e.holiday ? "Feriado" : dow === 0 ? "Domingo" : dow === 6 ? "Sábado" : "Dia útil";
+    var dayTxt = d.toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "2-digit" });
+    return '<li class="row"><span class="day">' + dayTxt + '</span><span class="what"><strong>' + e.code + '</strong><small>' +
+      hhmm(e.s) + "–" + hhmm(e.e, true) + (parts.length ? " · " + parts.join(" · ") : " · sem suplemento") + '</small></span>' +
+      '<span class="chip' + (type === "Dia útil" ? "" : " we") + '">' + type + '</span>' +
+      '<span class="val">' + money(v) + ' <button type="button" class="small" data-hdel="' + e.id + '" aria-label="Apagar turno de ' + dayTxt + '">Apagar</button></span></li>';
+  }
+
+  function update() {
+    var P = state.recibo, c = calc(P);
+    $("hGross").textContent = money(c.gross);
+    $("hDesc").textContent = "−" + money(c.desc);
+    $("hNet").textContent = money(c.net);
+    renderLines(c);
+
+    $("hExample").hidden = !(state.example && P === "2026-09");
+
+    var w = [];
+    if (!c.manual.tn && c.nTn === 0) w.push("Ainda não há turnos de " + mName(c.tnM) + ". As noites e os fins de semana que este recibo paga não estão contados.");
+    if (!c.manual.al && c.nAl === 0) w.push("Ainda não há turnos de " + mName(c.alM) + ". A alimentação deste recibo está a zero.");
+    if (+P.slice(0, 4) > 2026) w.push("A tabela de IRS de " + P.slice(0, 4) + " ainda não é conhecida. Usei a de 2026.");
+    $("hWarn").hidden = !w.length;
+    $("hWarn").innerHTML = w.join("<br>");
+
+    $("mDu").placeholder = fmtH(c.auto.du).replace(" h", "");
+    $("mWd").placeholder = fmtH(c.auto.wd).replace(" h", "");
+    $("mWn").placeholder = fmtH(c.auto.wn).replace(" h", "");
+    $("mAlim").placeholder = String(c.autoDays);
+
+    var T = state.turnos;
+    $("hTurnosInfo").textContent = "Os turnos de " + mName(T) + " entram no recibo de " + mName(addMonths(T, 1)) + " (alimentação) e no de " + mName(addMonths(T, 2)) + " (noites, fins de semana e horas extra).";
+    var list = state.shifts.filter(function (e) { return disp(e).slice(0, 7) === T; }).sort(function (a, b) { return disp(a) < disp(b) ? -1 : disp(a) > disp(b) ? 1 : a.id - b.id; });
+    $("hList").innerHTML = list.length ? list.map(shiftRow).join("") : '<li class="empty">Ainda não há turnos neste mês.</li>';
+
+    var xl = state.extras.filter(function (x) { return x.date.slice(0, 7) === T; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; });
+    var vh = c.vh;
+    $("xList").innerHTML = xl.length ? xl.map(function (x) {
+      var cat = OTCATS.filter(function (k) { return k.id === x.cat; })[0], f = otFactor(x);
+      var dayTxt = pd(x.date).toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "2-digit" });
+      return '<li class="row"><span class="day">' + dayTxt + '</span><span class="what"><strong>' + fmtH(num(x.hours)) + '</strong><small>' + (cat ? cat.txt : "") + '</small></span>' +
+        '<span class="chip">' + pct(f) + '</span><span class="val">' + money(r2(num(x.hours) * vh * f)) + ' <button type="button" class="small" data-xdel="' + x.id + '" aria-label="Apagar horas extra de ' + dayTxt + '">Apagar</button></span></li>';
+    }).join("") : '<li class="empty">Sem horas extra neste mês.</li>';
+    updatePreview();
+  }
+
+  function pendingEntry() {
+    var code = $("hCode").value, d = $("hDate").value;
+    if (!d) return null;
+    var s, e;
+    if (code === "Outro") { if (!$("hStart").value || !$("hEnd").value) return null; s = mins($("hStart").value); e = mins($("hEnd").value); }
+    else { var k = CODES.filter(function (x) { return x[0] === code; })[0]; s = mins(k[1]); e = mins(k[2]); }
+    if (isN(code)) d = key(addDays(pd(d), -1));
+    return { date: d, code: code, s: s, e: e, holiday: $("hHoliday").checked };
+  }
+  function updatePreview() {
+    var p = pendingEntry();
+    if (!p) { $("hPreview").textContent = ""; return; }
+    var h = hoursOf(p), u = calc(state.recibo).u;
+    var parts = [];
+    if (h.du) parts.push("noite em dia útil " + fmtH(h.du));
+    if (h.wd) parts.push("fim de semana de dia " + fmtH(h.wd));
+    if (h.wn) parts.push("fim de semana de noite " + fmtH(h.wn));
+    $("hPreview").textContent = (parts.length ? parts.join(", ") + ". Vale " + money(r2((h.du + h.wd) * u + h.wn * 2 * u)) + " no recibo." : "Este turno não tem suplemento.") + " Os feriados nacionais já são reconhecidos." + (isN(p.code) ? " Noite: escreve o dia em que ela acaba, como está no horário (entra às 23h do dia anterior)." : "");
+  }
+
+  function fillMonthInputs() {
+    var m = state.months[state.recibo] || {};
+    $("mDu").value = m.du || ""; $("mWd").value = m.wd || ""; $("mWn").value = m.wn || "";
+    $("mAlim").value = m.alim || ""; $("mSigic").value = m.sigic || ""; $("mFalta").value = m.falta || "";
+    $("mSub").checked = !!m.sub;
+  }
+  function fillAll() {
+    $("hRecibo").value = state.recibo; $("hMesTurnos").value = state.turnos;
+    $("hDate").value = state.turnos + "-01"; $("xDate").value = state.turnos + "-01";
+    $("sNs").value = state.settings.ns; $("sNe").value = state.settings.ne; $("sSat").value = state.settings.sat; $("sBase").value = state.settings.base; $("sAlim").value = state.settings.alim; $("sDep").value = state.settings.dep;
+    fillMonthInputs();
+  }
+  function setMonth(k, v) {
+    var P = state.recibo, m = state.months[P] || (state.months[P] = {});
+    if (k === "sub") { if (v) m.sub = true; else delete m.sub; }
+    else if (String(v).trim() === "") delete m[k];
+    else m[k] = v;
+    if (!Object.keys(m).length) delete state.months[P];
+    save(); update();
+  }
+
+  function init() {
+    load();
+    $("hCode").innerHTML = CODES.map(function (k) { return '<option value="' + k[0] + '">' + k[0] + " (" + k[1] + "–" + k[2] + ")</option>"; }).join("") + '<option value="Outro">Outro horário</option>';
+    $("xCat").innerHTML = OTCATS.map(function (k) { return '<option value="' + k.id + '">' + k.txt + "</option>"; }).join("");
+    fillAll();
+
+    $("hRecibo").addEventListener("change", function () {
+      if (!this.value) return;
+      state.recibo = this.value; state.turnos = addMonths(this.value, -2);
+      $("hMesTurnos").value = state.turnos; $("hDate").value = state.turnos + "-01"; $("xDate").value = state.turnos + "-01";
+      fillMonthInputs(); save(); update();
+    });
+    $("hMesTurnos").addEventListener("change", function () {
+      if (!this.value) return;
+      state.turnos = this.value; $("hDate").value = this.value + "-01"; $("xDate").value = this.value + "-01"; save(); update();
+    });
+    $("hClearExample").addEventListener("click", function () { delete state.months["2026-09"]; state.example = false; fillMonthInputs(); save(); update(); });
+
+    [["mDu", "du"], ["mWd", "wd"], ["mWn", "wn"], ["mAlim", "alim"], ["mSigic", "sigic"], ["mFalta", "falta"]].forEach(function (p) {
+      $(p[0]).addEventListener("input", function () { setMonth(p[1], this.value); });
+    });
+    $("mSub").addEventListener("change", function () { setMonth("sub", this.checked); });
+
+    $("hCode").addEventListener("change", function () {
+      var custom = this.value === "Outro";
+      Array.prototype.forEach.call(document.querySelectorAll(".hCustom"), function (el) { el.hidden = !custom; });
+      updatePreview();
+    });
+    ["hDate", "hStart", "hEnd", "hHoliday"].forEach(function (id) { $(id).addEventListener("input", updatePreview); });
+    $("hShiftForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var p = pendingEntry(); if (!p) return;
+      if (p.code === "Outro" && p.s === p.e) { $("hPreview").textContent = "A entrada e a saída não podem ser iguais."; return; }
+      p.id = state.next++;
+      state.shifts.push(p);
+      state.turnos = disp(p).slice(0, 7); $("hMesTurnos").value = state.turnos;
+      save(); update();
+    });
+    $("hList").addEventListener("click", function (ev) {
+      var id = ev.target.getAttribute && ev.target.getAttribute("data-hdel"); if (!id) return;
+      state.shifts = state.shifts.filter(function (e) { return String(e.id) !== id; }); save(); update();
+    });
+    $("hClearShifts").addEventListener("click", function () {
+      state.shifts = state.shifts.filter(function (e) { return disp(e).slice(0, 7) !== state.turnos; }); save(); update();
+    });
+
+    $("xCat").addEventListener("change", function () { $("xPctBox").hidden = this.value !== "outro"; });
+    $("hExtraForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var d = $("xDate").value, h = num($("xHours").value); if (!d || h <= 0) return;
+      state.extras.push({ id: state.next++, date: d, cat: $("xCat").value, hours: h, pct: num($("xPct").value) });
+      state.turnos = d.slice(0, 7); $("hMesTurnos").value = state.turnos;
+      save(); update();
+    });
+    $("xList").addEventListener("click", function (ev) {
+      var id = ev.target.getAttribute && ev.target.getAttribute("data-xdel"); if (!id) return;
+      state.extras = state.extras.filter(function (x) { return String(x.id) !== id; }); save(); update();
+    });
+
+    [["sBase", "base"], ["sAlim", "alim"], ["sDep", "dep"], ["sNs", "ns"], ["sNe", "ne"], ["sSat", "sat"]].forEach(function (p) {
+      $(p[0]).addEventListener("input", function () { state.settings[p[1]] = num(this.value); save(); update(); });
+    });
+
+    /* Separadores */
+    function showTab(w) {
+      $("tabLeirivida").hidden = w !== "L"; $("tabHospital").hidden = w !== "H";
+      $("tabBtnL").setAttribute("aria-selected", w === "L" ? "true" : "false");
+      $("tabBtnH").setAttribute("aria-selected", w === "H" ? "true" : "false");
+      try { localStorage.setItem("vencimento-tab", w); } catch (err) {}
+    }
+    $("tabBtnL").addEventListener("click", function () { showTab("L"); });
+    $("tabBtnH").addEventListener("click", function () { showTab("H"); });
+    var t = "L"; try { t = localStorage.getItem("vencimento-tab") || "L"; } catch (err) {}
+    showTab(t === "H" ? "H" : "L");
+
+    update();
+  }
+
+  /* Cópia de dados entre aparelhos */
+  window.HOSP = {
+    getData: function () {
+      return {
+        settings: state.settings, months: state.months,
+        shifts: state.shifts.map(function (e) { return { date: e.date, code: e.code, s: e.s, e: e.e, holiday: !!e.holiday }; }),
+        extras: state.extras.map(function (x) { return { date: x.date, cat: x.cat, hours: x.hours, pct: x.pct }; })
+      };
+    },
+    setData: function (d) {
+      var f = fresh(), n = 1, ok = 0;
+      var s = { settings: Object.assign({}, f.settings, d.settings || {}), shifts: [], extras: [], months: d.months && typeof d.months === "object" ? d.months : {}, recibo: state.recibo, turnos: state.turnos, example: false, next: 1 };
+      (d.shifts || []).forEach(function (e) {
+        if (e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && isFinite(e.s) && isFinite(e.e) && e.s >= 0 && e.s < 1440 && e.e >= 0 && e.e <= 1440 && e.s !== e.e) {
+          s.shifts.push({ id: n++, date: e.date, code: String(e.code || "Outro"), s: +e.s, e: +e.e, holiday: !!e.holiday }); ok++;
+        }
+      });
+      (d.extras || []).forEach(function (x) {
+        if (x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && OTCATS.some(function (k) { return k.id === x.cat; }) && num(x.hours) > 0) s.extras.push({ id: n++, date: x.date, cat: x.cat, hours: num(x.hours), pct: num(x.pct) });
+      });
+      s.next = n;
+      if (s.shifts.length) s.turnos = s.shifts.map(function (e) { return e.date; }).sort().pop().slice(0, 7);
+      state = s; save(); fillAll(); update();
+      return ok;
+    },
+    _t: { calc: calc, hoursOf: hoursOf, irs: irs, getState: function () { return state; }, setState: function (s) { state = s; } }
+  };
+
+  init();
+})();
 </script>
 </body>
 </html>
