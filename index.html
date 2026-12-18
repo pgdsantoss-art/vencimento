@@ -214,6 +214,8 @@ tfoot td { font-weight: 700; }
       <div class="tile main"><small>A receber (calculado pela app)</small><strong id="hNet">0,00 €</strong></div>
       <div class="tile recv"><label for="hRecv">Valor efetivamente recebido (€)</label>
         <input type="text" inputmode="decimal" id="hRecv" placeholder="escreve o valor do recibo">
+        <label for="hSigic" style="margin-top:10px">SIGIC pago neste recibo (€)</label>
+        <input type="text" inputmode="decimal" id="hSigic" placeholder="ex.: 277,00 + 1450,81">
         <span class="diff" id="hDiff"></span></div>
     </section>
 
@@ -916,7 +918,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     var m = state.months[state.recibo] || {};
     $("mDu").value = m.du || ""; $("mWd").value = m.wd || ""; $("mWn").value = m.wn || "";
     $("mAlim").value = m.alim || ""; $("mSigic").value = m.sigic || ""; $("mOutros").value = m.outros || ""; $("mFalta").value = m.falta || "";
-    $("mSub").checked = !!m.sub; $("hRecv").value = m.recv || "";
+    $("mSub").checked = !!m.sub; $("hRecv").value = m.recv || ""; $("hSigic").value = m.sigic || "";
   }
   function fillAll() {
     $("hRecibo").value = state.recibo; $("hMesTurnos").value = state.turnos;
@@ -952,8 +954,9 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     $("hClearExample").addEventListener("click", function () { delete state.months["2026-09"]; state.example = false; fillMonthInputs(); save(); update(); });
 
     [["mDu", "du"], ["mWd", "wd"], ["mWn", "wn"], ["mAlim", "alim"], ["mSigic", "sigic"], ["mOutros", "outros"], ["mFalta", "falta"]].forEach(function (p) {
-      $(p[0]).addEventListener("input", function () { setMonth(p[1], this.value); });
+      $(p[0]).addEventListener("input", function () { if (p[1] === "sigic") $("hSigic").value = this.value; setMonth(p[1], this.value); });
     });
+    $("hSigic").addEventListener("input", function () { $("mSigic").value = this.value; setMonth("sigic", this.value); });
     $("hRecv").addEventListener("input", function () { setMonth("recv", this.value); });
     $("mSub").addEventListener("change", function () { setMonth("sub", this.checked); });
 
