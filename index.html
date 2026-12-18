@@ -104,6 +104,11 @@ tfoot td { font-weight: 700; }
 .lines td.val { font-weight: 600; }
 .lines tr.sec th { text-align: left; color: var(--accent); font-family: var(--display); font-size: .95rem; padding-top: 14px; border-top: 0; }
 .lines tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
+.summary.two { grid-template-columns: repeat(2, 1fr); }
+.tile.recv label { color: var(--muted); font-weight: 500; display: block; font-size: .9rem; }
+.tile.recv input { width: 100%; margin-top: 6px; font-size: 1.15rem; }
+.tile.recv .diff { display: block; margin-top: 6px; font-size: .85rem; color: var(--muted); }
+@media (max-width: 520px) { .summary.two { grid-template-columns: 1fr 1fr; } .summary.two .tile strong { font-size: 1.1rem; } }
 </style>
 </head>
 <body>
@@ -203,10 +208,13 @@ tfoot td { font-weight: 700; }
       <div class="actions"><button type="button" class="small" id="hClearExample">Começar do zero</button></div>
     </div>
 
-    <section class="summary" aria-label="Resumo do recibo">
+    <section class="summary two" aria-label="Resumo do recibo">
       <div class="tile"><small>Total bruto</small><strong id="hGross">0,00 €</strong></div>
       <div class="tile"><small>Descontos</small><strong id="hDesc">0,00 €</strong></div>
-      <div class="tile main"><small>A receber (líquido)</small><strong id="hNet">0,00 €</strong></div>
+      <div class="tile main"><small>A receber (calculado pela app)</small><strong id="hNet">0,00 €</strong></div>
+      <div class="tile recv"><label for="hRecv">Valor efetivamente recebido (€)</label>
+        <input type="text" inputmode="decimal" id="hRecv" placeholder="escreve o valor do recibo">
+        <span class="diff" id="hDiff"></span></div>
     </section>
 
     <div class="notice" id="hWarn" hidden></div>
@@ -825,6 +833,11 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     $("hDesc").textContent = "−" + money(c.desc);
     $("hNet").textContent = money(c.net);
     renderLines(c);
+    var rv = (state.months[P] || {}).recv;
+    if (has(rv)) {
+      var df = r2(num(rv) - c.net);
+      $("hDiff").textContent = Math.abs(df) < 0.005 ? "Bate certo com o valor calculado." : (df > 0 ? "Recebeste " + money(df) + " a mais do que a app calculou." : "Recebeste " + money(-df) + " a menos do que a app calculou.");
+    } else { $("hDiff").textContent = "Escreve o valor para ver a diferença."; }
 
     $("hExample").hidden = !(state.example && P === "2026-09");
 
@@ -903,7 +916,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     var m = state.months[state.recibo] || {};
     $("mDu").value = m.du || ""; $("mWd").value = m.wd || ""; $("mWn").value = m.wn || "";
     $("mAlim").value = m.alim || ""; $("mSigic").value = m.sigic || ""; $("mOutros").value = m.outros || ""; $("mFalta").value = m.falta || "";
-    $("mSub").checked = !!m.sub;
+    $("mSub").checked = !!m.sub; $("hRecv").value = m.recv || "";
   }
   function fillAll() {
     $("hRecibo").value = state.recibo; $("hMesTurnos").value = state.turnos;
@@ -941,6 +954,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     [["mDu", "du"], ["mWd", "wd"], ["mWn", "wn"], ["mAlim", "alim"], ["mSigic", "sigic"], ["mOutros", "outros"], ["mFalta", "falta"]].forEach(function (p) {
       $(p[0]).addEventListener("input", function () { setMonth(p[1], this.value); });
     });
+    $("hRecv").addEventListener("input", function () { setMonth("recv", this.value); });
     $("mSub").addEventListener("change", function () { setMonth("sub", this.checked); });
 
     $("hCode").addEventListener("change", function () {
