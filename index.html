@@ -239,6 +239,9 @@ tfoot td { font-weight: 700; }
         <label>Cirurgias extra (SIGIC, €)
           <input type="text" inputmode="decimal" id="mSigic" placeholder="ex.: 277,00 + 1450,81">
         </label>
+        <label>Outros abonos (€), por exemplo turnos de anos anteriores
+          <input type="text" inputmode="decimal" id="mOutros" placeholder="ex.: 29,24 + 58,48 + 63,85">
+        </label>
         <label>Dias de falta ou greve
           <input type="text" inputmode="decimal" id="mFalta" placeholder="0">
         </label>
@@ -717,7 +720,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     var hrs = { du: has(m.du) ? num(m.du) : auto.du, wd: has(m.wd) ? num(m.wd) : auto.wd, wn: has(m.wn) ? num(m.wn) : auto.wn };
     var alimDays = has(m.alim) ? num(m.alim) : autoDays;
     var faltaDays = has(m.falta) ? num(m.falta) : 0;
-    var sigic = parseList(m.sigic), sub = !!m.sub;
+    var sigic = parseList(m.sigic), outros = parseList(m.outros), sub = !!m.sub;
 
     var groups = {}, nOt = 0;
     state.extras.forEach(function (x) {
@@ -736,7 +739,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
 
     var c = {
       P: P, tnM: tnM, alM: alM, vh: vh, u: u, hrs: hrs, auto: auto, alimDays: alimDays, autoDays: autoDays, faltaDays: faltaDays,
-      sigic: sigic, sub: sub, otLines: otLines, nTn: nTn, nAl: nAl, nOt: nOt, manual: { tn: has(m.du) || has(m.wd) || has(m.wn), al: has(m.alim) },
+      sigic: sigic, outros: outros, sub: sub, otLines: otLines, nTn: nTn, nAl: nAl, nOt: nOt, manual: { tn: has(m.du) || has(m.wd) || has(m.wn), al: has(m.alim) },
       alimDay: alimDay, dep: dep
     };
     c.base = r2(base);
@@ -747,7 +750,8 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     c.ot = r2(sumArr(otLines.map(function (g) { return g.v; })));
     c.alim = r2(alimDays * alimDay);
     c.sigicSum = r2(sumArr(sigic));
-    c.gross = r2(c.base + c.falta + c.subV + c.sigicSum + c.tn + c.ot + c.alim);
+    c.outSum = r2(sumArr(outros));
+    c.gross = r2(c.base + c.falta + c.subV + c.sigicSum + c.outSum + c.tn + c.ot + c.alim);
 
     c.R = r2(c.base + c.falta + c.tn);
     c.red = P === "2026-11";
@@ -758,7 +762,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     c.irsSup = 0;
     sigic.forEach(function (v) { var x = Math.floor(c.taxa / 2 * v + 1e-9); if (x >= 5) c.irsSup += x; });
     if (c.ot > 0) { var xo = Math.floor(c.taxa / 2 * c.ot + 1e-9); if (xo >= 5) c.irsSup += xo; }
-    c.cga = r2(r2(0.11 * (c.base + c.falta)) + sumArr(sigic.map(function (v) { return r2(0.11 * v); })) + r2(0.11 * c.tn) + r2(0.11 * c.ot) + (sub ? r2(0.11 * c.base) : 0));
+    c.cga = r2(r2(0.11 * (c.base + c.falta)) + sumArr(sigic.map(function (v) { return r2(0.11 * v); })) + sumArr(outros.map(function (v) { return r2(0.11 * v); })) + r2(0.11 * c.tn) + r2(0.11 * c.ot) + (sub ? r2(0.11 * c.base) : 0));
     c.adse = r2(0.035 * (c.base + c.falta + c.subV));
     c.casa = 1;
     c.desc = r2(c.irsMain + c.irsSub + c.irsSup + c.cga + c.adse + c.casa);
@@ -777,6 +781,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     if (c.faltaDays) h += row("Falta ou greve", c.faltaDays.toLocaleString("pt-PT") + " dia(s), um trinta avos do ordenado por dia", c.falta);
     if (c.sub) h += row("Subsídio", "um ordenado (férias ou Natal)", c.subV);
     c.sigic.forEach(function (v, i) { h += row("Cirurgias extra (SIGIC)", "valor " + (i + 1), v); });
+    c.outros.forEach(function (v, i) { h += row("Outros abonos", "valor " + (i + 1) + ", sem IRS, com CGA", v); });
     var from = " (turnos de " + mName(c.tnM) + ")";
     if (c.hrs.du > 0) h += row("Noite em dia útil", fmtH(c.hrs.du) + " × " + money(c.u) + (c.manual.tn ? "" : from), c.du);
     if (c.hrs.wd > 0) h += row("Fim de semana, de dia", fmtH(c.hrs.wd) + " × " + money(c.u) + (c.manual.tn ? "" : from), c.wd);
@@ -897,7 +902,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   function fillMonthInputs() {
     var m = state.months[state.recibo] || {};
     $("mDu").value = m.du || ""; $("mWd").value = m.wd || ""; $("mWn").value = m.wn || "";
-    $("mAlim").value = m.alim || ""; $("mSigic").value = m.sigic || ""; $("mFalta").value = m.falta || "";
+    $("mAlim").value = m.alim || ""; $("mSigic").value = m.sigic || ""; $("mOutros").value = m.outros || ""; $("mFalta").value = m.falta || "";
     $("mSub").checked = !!m.sub;
   }
   function fillAll() {
@@ -933,7 +938,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
     });
     $("hClearExample").addEventListener("click", function () { delete state.months["2026-09"]; state.example = false; fillMonthInputs(); save(); update(); });
 
-    [["mDu", "du"], ["mWd", "wd"], ["mWn", "wn"], ["mAlim", "alim"], ["mSigic", "sigic"], ["mFalta", "falta"]].forEach(function (p) {
+    [["mDu", "du"], ["mWd", "wd"], ["mWn", "wn"], ["mAlim", "alim"], ["mSigic", "sigic"], ["mOutros", "outros"], ["mFalta", "falta"]].forEach(function (p) {
       $(p[0]).addEventListener("input", function () { setMonth(p[1], this.value); });
     });
     $("mSub").addEventListener("change", function () { setMonth("sub", this.checked); });
