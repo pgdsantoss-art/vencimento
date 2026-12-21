@@ -664,7 +664,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   /* Estado */
   function fresh() {
     return {
-      settings: { base: 2299.69, alim: 6.15, dep: 1, ns: 20, ne: 7, sat: 13, v3: 1 }, shifts: [], extras: [],
+      settings: { base: 2299.69, alim: 6.15, dep: 1, ns: 20, ne: 7, sat: 13, v3: 1, v4: 1 }, shifts: [], extras: [],
       months: { "2026-09": { du: "63,28", wd: "4,5", wn: "3,25", alim: "20", sigic: "277,00 + 1450,81" } },
       recibo: "2026-09", turnos: "2026-07", example: true, next: 1
     };
@@ -672,8 +672,9 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
   var state = fresh();
   function merge(s) {
     var f = fresh();
+    var old4 = !(s.settings && s.settings.v4);
     s.settings = Object.assign({}, f.settings, s.settings);
-    if (!s.settings.v3) { s.settings.ns = 20; s.settings.ne = 7; s.settings.sat = 13; s.settings.v3 = 1; }
+    if (old4) { s.settings.ns = 20; s.settings.ne = 7; s.settings.sat = 13; s.settings.v3 = 1; s.settings.v4 = 1; }
     s.shifts = Array.isArray(s.shifts) ? s.shifts : [];
     s.extras = Array.isArray(s.extras) ? s.extras : [];
     s.months = s.months && typeof s.months === "object" ? s.months : {};
@@ -1059,6 +1060,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", function () 
         if (x && x.code && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && isFinite(x.s) && isFinite(x.e) && x.s !== x.e) { s.extras.push({ id: n++, date: x.date, code: String(x.code), s: +x.s, e: +x.e, holiday: !!x.holiday }); return; }
         if (x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && OTCATS.some(function (k) { return k.id === x.cat; }) && num(x.hours) > 0) s.extras.push({ id: n++, date: x.date, cat: x.cat, hours: num(x.hours), pct: num(x.pct) });
       });
+      if (!(d.settings && d.settings.v4)) { s.settings.ns = 20; s.settings.ne = 7; s.settings.sat = 13; s.settings.v4 = 1; }
       s.next = n;
       if (s.shifts.length) s.turnos = s.shifts.map(function (e) { return e.date; }).sort().pop().slice(0, 7);
       state = s; save(); fillAll(); update();
